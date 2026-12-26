@@ -53,20 +53,24 @@ SPRING_MEETINGS=[
     ('2027-02-22','Congressional letter writing and advocacy practice','Draft a constituent letter, check its evidence in pairs and let each writer decide whether to send it.'),
     ('2027-03-08','International Women’s Day discussion','Celebrate International Women’s Day during the regular meeting. Discuss barriers to women’s participation in diplomacy and identify one change the chapter can make. Include brief delegation reports.'),
     ('2027-03-22','Spring break','No meeting proposed. Keep the original two-week rotation.'),
-    ('2027-04-05','Research presentation practice','Research presentation practice.'),
+    ('2027-04-05','Research presentation practice','Research presentation practice. Student Research Showcase preparation deadline: send the organizer a title, author list and short summary by today.'),
     ('2027-04-19','Officer elections and leadership transition','Hear candidate statements, vote and assign outgoing officers to hand over files and outstanding requests.'),
 ]
 SPRING_UN_EVENTS=[
     ('2027-02-15','International Affairs and Diplomacy Forum','Invite practitioners to explain how they would negotiate humanitarian access. Give student tables the same case, ask them to propose terms and invite the panel to critique their choices.'),
     ('2027-03-29','Global Health Policy Forum','Open with a student evidence brief on barriers to care. Invite health and policy specialists to assess two solutions, then ask the audience to question their costs and trade-offs. Publish a one-page summary of recommendations.'),
+    ('2027-04-22','Student Research Showcase · Proposed','A proposed research symposium for undergraduate and graduate students. Five individual projects and two collaborative teams each have their own presentation; every student can speak, including coauthors. External conference acceptance is unnecessary. Work in progress is welcome. Submit a title, author list and short summary by April 5.'),
     ('2027-04-26','Spring recognition','Spring recognition runs from 6–8 PM.'),
 ]
 SPRING_TIME_PENDING={'2027-02-15','2027-03-29'}
 SPRING_CALENDAR=sorted(SPRING_MEETINGS+SPRING_UN_EVENTS)
+SPRING_START_HOURS={'2027-04-22':17}
+def spring_time_label(iso):
+    return 'Time to be announced' if iso in SPRING_TIME_PENDING else '5–8 PM Eastern Time' if iso=='2027-04-22' else '6–8 PM Eastern Time'
 for day,title,details in SPRING_CALENDAR:
     if day!='2027-03-22':
         pending=day in SPRING_TIME_PENDING
-        add_home_event(day,'00:00' if pending else '18:00','23:59' if pending else '20:00','UNA-USA · '+title,'Time to be announced' if pending else '6–8 PM Eastern Time',f'/calendar/#event-{day}')
+        add_home_event(day,'00:00' if pending else f'{SPRING_START_HOURS.get(day,18):02d}:00','23:59' if pending else '20:00','UNA-USA · '+title,spring_time_label(day),f'/calendar/#event-{day}')
 
 def home_events():
     events=json.dumps(sorted(HOME_EVENTS,key=lambda e:e['start']))
@@ -509,27 +513,29 @@ def spring_calendar():
                 event=events.get(day)
                 grid+=f'<div class="cal-day{ " has-event" if event else ""}"><span class="cal-date">{day}</span>'
                 if event:
-                    label='Spring break · No meeting proposed' if event[0]=='2027-03-22' else event[1]+(' · Time TBA' if event[0] in SPRING_TIME_PENDING else ' · 6–8 PM')
+                    label='Spring break · No meeting proposed' if event[0]=='2027-03-22' else event[1]+' · '+spring_time_label(event[0]).replace(' Eastern Time','')
                     grid+=f'<a class="cal-event chapter" href="#event-{event[0]}">{escape(label)}</a>'
                 grid+='</div>'
         grid+='</div><div class="calendar-agenda">'
         for day,(iso,title,details) in events.items():
             is_break=iso=='2027-03-22'
-            time_label='No meeting proposed' if is_break else 'Time to be announced' if iso in SPRING_TIME_PENDING else '6–8 PM Eastern Time'
-            grid+=f'<article class="agenda-item chapter" id="event-{iso}"><div class="agenda-date"><span>{name[:3]}</span><b>{day}</b></div><div><span class="eyebrow">Monday · {time_label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p>'
+            time_label='No meeting proposed' if is_break else spring_time_label(iso)
+            grid+=f'<article class="agenda-item chapter" id="event-{iso}"><div class="agenda-date"><span>{name[:3]}</span><b>{day}</b></div><div><span class="eyebrow">{date.fromisoformat(iso).strftime("%A")} · {time_label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p>'
             if not is_break and iso not in SPRING_TIME_PENDING:
-                start=datetime(2027,month,day,18,tzinfo=ZoneInfo('America/New_York'))
+                start=datetime(2027,month,day,SPRING_START_HOURS.get(iso,18),tzinfo=ZoneInfo('America/New_York'))
                 end=start.replace(hour=20)
                 fmt=lambda d:d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
                 url='https://calendar.google.com/calendar/render?'+urlencode({'action':'TEMPLATE','text':'UNA-USA Akron · '+title,'dates':fmt(start)+'/'+fmt(end),'ctz':'America/New_York','details':details+' Meeting location will be announced. https://una-usa-akron.github.io/calendar/'})
                 grid+=f'<a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">Add to Google Calendar ↗</a>'
+            if iso=='2027-04-22':
+                grid+='<p><a href="/events/student-research-showcase/">Full showcase schedule & preparation ↗</a></p>'
             grid+='</div></article>'
         sections.append(grid+'</div></section>')
     return ''.join(sections)
 
 fall_calendar=P['/calendar/']['body'].split('<main class="wrap calendar-page">',1)[1].rsplit('</main>',1)[0]
 P['/calendar/']['description']='Spring 2027 UNA-USA meetings: every other Monday, 6–8 PM Eastern Time, January 25 through April 19. Additional forums February 15 and March 29; recognition April 26, 6–8 PM. No meeting proposed March 22 during spring break.'
-P['/calendar/']['body']=hero('Spring 2027','Chapter Calendar','Spring meetings, UN events and chapter programs.')+'<main class="wrap calendar-page"><section class="meeting-card"><span class="eyebrow">Spring 2027 / UNA-USA meetings</span><h2>Every other Monday, 6–8 PM</h2><p>Regular meetings: January 25 through April 19. Additional forums and April 26 recognition are listed below. All times Eastern. Locations will be announced.</p><p><strong>March 22: Spring break — no meeting proposed.</strong> The original two-week rotation continues, with the next meeting on April 5.</p></section>'+spring_calendar()+'<details><summary>Past calendar · Fall 2026</summary>'+fall_calendar+'</details></main>'
+P['/calendar/']['body']=hero('Spring 2027','Chapter Calendar','Spring meetings, UN events and chapter programs.')+'<main class="wrap calendar-page"><section class="meeting-card"><span class="eyebrow">Spring 2027 / UNA-USA meetings</span><h2>Every other Monday, 6–8 PM</h2><p>Regular meetings: January 25 through April 19. Additional forums, the proposed April 22 Student Research Showcase and April 26 recognition are listed below. All times Eastern. Locations will be announced.</p><p><strong>March 22: Spring break — no meeting proposed.</strong> The original two-week rotation continues, with the next meeting on April 5.</p></section>'+spring_calendar()+'<details><summary>Past calendar · Fall 2026</summary>'+fall_calendar+'</details></main>'
 old='General meetings run 6–7 PM; the October dates are October 5 and 19. Model UN and research meet Wednesdays in Bierce 154. The events team meets September 30, October 14, and October 28, 4:45–5:45 PM, also in Bierce 154. See the calendar for details.'
 P['/faq/']['body']=P['/faq/']['body'].replace(old,'Spring 2027 UNA-USA meetings are every other Monday, 6–8 PM Eastern Time: January 25, February 8 and 22, March 8, and April 5 and 19. No meeting is proposed for March 22 during spring break. See the calendar for agendas and location updates.')
 
@@ -571,22 +577,40 @@ research_body=research_body.replace('</header>','</header>'+research_tabs('/rese
 research_body=research_body.replace('</main>','<section class="section"><span class="eyebrow">Research & Publishing Committee · Spring 2027</span><h2>Research Publication Opportunities</h2><p>Explore conference calls, rolling journals and the chapter’s spring publication schedule.</p><div class="inline-actions"><a class="button navy" href="/research/publication-opportunities/">View publication opportunities ↗</a><a href="/research/campus-support/">Campus support ↗</a></div></section>'+yale_feature+'</main>',1)
 P['/research/']['body']=research_body
 
-un_event_dates={'2027-01-25','2027-02-15','2027-03-08','2027-03-29','2027-04-26'}
+un_event_dates={'2027-01-25','2027-02-15','2027-03-08','2027-03-29','2027-04-22','2027-04-26'}
 un_cards=[]
 for iso,title,details in SPRING_CALENDAR:
     if iso not in un_event_dates: continue
     when=date.fromisoformat(iso)
-    label=when.strftime('%b %-d, %Y')+' · '+('Time to be announced' if iso in SPRING_TIME_PENDING else '6–8 PM Eastern')
+    label=when.strftime('%b %-d, %Y')+' · '+spring_time_label(iso)
     un_cards.append(f'<article class="opportunity-card" id="un-event-{iso}"><span class="eyebrow">{label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p><a href="/calendar/#event-{iso}">View on the calendar ↗</a></article>')
 un_section='<section class="section" id="spring-un-events"><span class="eyebrow">Spring 2027</span><h2>UN events</h2><p>Forums, chapter discussions and recognition. Event locations will be announced.</p><div class="opportunity-grid">'+''.join(un_cards)+'</div></section>'
 P['/events/']['body']=P['/events/']['body'].replace('<main class="wrap modern-main">','<main class="wrap modern-main">'+un_section,1)
-P['/events/']['description']='Spring 2027 UN events: spring launch, diplomacy and global health forums, International Women’s Day and April 26 recognition.'
+P['/events/']['description']='Spring 2027 UN events: spring launch, diplomacy and global health forums, International Women’s Day, the proposed April 22 Student Research Showcase and April 26 recognition.'
 css+='''
 .research-tabs{display:flex;flex-wrap:wrap;gap:.7rem;padding-top:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--line)}.research-tabs a{padding:.75rem 1rem;border:1px solid var(--line);border-radius:4px;text-decoration:none;color:#123e66;font-weight:700}.research-tabs a[aria-current="page"]{background:#123e66;color:#fff}.research-tabs a:hover,.research-tabs a:focus-visible{outline:2px solid #b9892b;outline-offset:2px}.opportunity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;margin:1.5rem 0}.opportunity-card{padding:1.6rem;border:1px solid var(--line);border-top:3px solid #b9892b;background:#fff;scroll-margin-top:2rem}.opportunity-card h3{font:1.6rem Georgia,serif;line-height:1.2;margin:.7rem 0}.opportunity-card p{color:#344d61;line-height:1.7}.opportunity-card a,.publication-feature>p>a{font-weight:700;color:#14527e}.publication-feature{margin:3rem 0;padding:2rem;border-left:5px solid #b9892b;background:#eef4f6}.publication-feature h2{font-size:clamp(1.9rem,4vw,3rem);max-width:850px}.publication-checklist{padding:1.4rem;background:white;border:1px solid var(--line)}.publication-checklist h3{font:1.6rem Georgia,serif}.publication-checklist label{display:flex;gap:.85rem;align-items:flex-start;padding:.9rem 0;border-top:1px solid var(--line);cursor:pointer}.publication-checklist input{flex:none;width:1.2rem;height:1.2rem;margin-top:.2rem;accent-color:#123e66}.publication-checklist input:checked+span{color:#52616e;text-decoration:line-through}.checklist-note{font-size:.9rem;color:#52616e}#yale-progress{font-weight:750}@media(max-width:700px){.opportunity-grid{grid-template-columns:1fr}.publication-feature{padding:1.2rem}.research-tabs a{width:100%}.opportunity-card{padding:1.2rem}}
 '''
 extra_js+='''
 (()=>{const inputs=[...document.querySelectorAll('[data-yale-step]')];if(!inputs.length)return;const key='una-yale-spring-2027';let saved=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))saved=data;}catch{}inputs.forEach(input=>input.checked=saved.includes(input.dataset.yaleStep));const update=()=>{document.getElementById('yale-progress').textContent=inputs.filter(i=>i.checked).length+' of '+inputs.length+' complete';};inputs.forEach(input=>input.addEventListener('change',()=>{update();try{localStorage.setItem(key,JSON.stringify(inputs.filter(i=>i.checked).map(i=>i.dataset.yaleStep)));}catch{}}));update();})();
 '''
+
+
+showcase_path='/events/student-research-showcase/'
+showcase_agenda=[
+    ('5:00 PM','Research gallery opens','Visitors browse project titles, questions and visuals.'),
+    ('5:15 PM','Four project presentations','Each project has 10 minutes to present and 5 minutes for questions.'),
+    ('6:15 PM','Break and refreshments','Take a break and connect with other researchers.'),
+    ('6:30 PM','Three project presentations','The same 15-minute format: 10 minutes to present and 5 minutes for questions per project.'),
+    ('7:15 PM','Faculty and audience feedback','Gather at project tables. Invite one question and one suggested source for each project.'),
+    ('7:50 PM','Next steps and closing','Students share what they will investigate or revise next. Close at 8 PM.'),
+]
+showcase_intro='A proposed research symposium for undergraduate and graduate students to present their research. Each of the five individual projects and two collaborative teams has its own presentation. Every student can speak, including coauthors. External conference acceptance is unnecessary. Work in progress is welcome.'
+showcase_preparation='By April 5, send the organizer a title, author list and short summary. Prepare one slide or poster with the question, method, evidence, finding or remaining uncertainty, and a limitation.'
+showcase_calendar_url='https://calendar.google.com/calendar/render?'+urlencode({'action':'TEMPLATE','text':'Student Research Showcase · Proposed | UNA-USA Akron','dates':'20270422T210000Z/20270423T000000Z','ctz':'America/New_York','details':showcase_intro+' '+showcase_preparation+' Location to be announced. https://una-usa-akron.github.io/events/student-research-showcase/'})
+P[showcase_path]={'title':'Student Research Showcase | UNA-USA Akron','description':'Proposed undergraduate and graduate research symposium, Thursday, April 22, 2027, 5–8 PM Eastern. Work in progress welcome; project summaries due April 5.','body':hero('Thursday, April 22, 2027 · 5–8 PM Eastern · Proposed','Student Research Showcase','An undergraduate and graduate research symposium.')+'<main class="wrap modern-main"><section class="section"><p class="large">'+showcase_intro+'</p><p><strong>Status: Proposed.</strong> Location to be announced.</p><div class="inline-actions"><a class="button navy" href="'+escape(showcase_calendar_url,quote=True)+'" target="_blank" rel="noopener noreferrer">Add proposed event to Google Calendar ↗</a><a href="/calendar/#event-2027-04-22">Chapter calendar ↗</a></div></section><section class="section"><span class="eyebrow">Proposed program · All times Eastern</span><h2>Evening schedule</h2><ol class="steps">'+''.join(f'<li><b>{time} · {escape(title)}</b><span>{escape(details)}</span></li>' for time,title,details in showcase_agenda)+'</ol></section><section class="meeting-card"><span class="eyebrow">Preparation deadline · April 5</span><h2>What each team brings</h2><p>'+showcase_preparation+'</p></section></main>'}
+showcase_teaser='<section class="meeting-card" id="student-research-showcase"><span class="eyebrow">Thursday, April 22, 2027 · 5–8 PM Eastern · Proposed</span><h2>Student Research Showcase</h2><p>'+showcase_intro+'</p><p><strong>By April 5:</strong> Send the organizer a title, author list and short summary.</p><a href="/events/student-research-showcase/">Full schedule & what to prepare ↗</a></section>'
+for route in ['/events/','/research/','/research/publication-opportunities/']:
+    P[route]['body']=P[route]['body'].replace('<main class="wrap modern-main">','<main class="wrap modern-main">'+showcase_teaser,1)
 
 (out/'styles.css').write_text(css)
 (out/'site.js').write_text('document.querySelector(".menu-toggle")?.addEventListener("click",e=>{const n=document.querySelector(".nav");const open=n.classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",String(open))});')
