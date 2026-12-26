@@ -46,6 +46,20 @@ NOVEMBER_MEETINGS=[
 for day,title,kind,start,end,label in NOVEMBER_MEETINGS:
     add_home_event(f'2026-11-{day:02d}',start,end,title,label+' · Bierce 154',f'/calendar/#event-2026-11-{day:02d}')
 
+# Spring 2027 chapter schedule supplied by chapter leadership.
+SPRING_MEETINGS=[
+    ('2027-01-25','Spring launch','Recruit delegates and identify two March trip leaders.'),
+    ('2027-02-08','International affairs discussion','Ask BuckMUN delegates to demonstrate one negotiation technique. Check travel approvals and rosters.'),
+    ('2027-02-22','Congressional letter writing and advocacy practice','Draft a constituent letter, check its evidence in pairs and let each writer decide whether to send it.'),
+    ('2027-03-08','International Women’s Day discussion','International Women’s Day discussion and brief delegation reports.'),
+    ('2027-03-22','Spring break','No meeting proposed. Keep the original two-week rotation.'),
+    ('2027-04-05','Research presentation practice','Research presentation practice.'),
+    ('2027-04-19','Officer elections and leadership transition','Hear candidate statements, vote and assign outgoing officers to hand over files and outstanding requests.'),
+]
+for day,title,details in SPRING_MEETINGS:
+    if day!='2027-03-22':
+        add_home_event(day,'18:00','20:00','UNA-USA · '+title,'6–8 PM Eastern Time',f'/calendar/#event-{day}')
+
 def home_events():
     events=json.dumps(sorted(HOME_EVENTS,key=lambda e:e['start']))
     return '<div id="home-events" class="home-events" aria-live="polite"><p>Loading upcoming events…</p></div><noscript><p>See the <a href="/calendar/">chapter calendar</a> for meeting dates and times.</p></noscript>' + f'''<script>(function(){{const events={events};const target=document.getElementById('home-events');const parts=new Intl.DateTimeFormat('en-CA',{{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const now=p.year+'-'+p.month+'-'+p.day+'T'+(p.hour==='24'?'00':p.hour)+':'+p.minute+':00';const next=events.filter(e=>e.end>now).slice(0,3);target.replaceChildren();if(!next.length){{let x=document.createElement('p');x.textContent='More events will be announced soon. See the chapter calendar for the recurring meeting schedule.';target.append(x);return}}for(const e of next){{let card=document.createElement('article');card.className='upcoming-card';let label=document.createElement('span');label.className='eyebrow';label.textContent=new Intl.DateTimeFormat('en-US',{{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'}}).format(new Date(e.start.slice(0,10)+'T12:00:00Z'));let title=document.createElement('h3');title.textContent=e.title;let detail=document.createElement('p');detail.textContent=e.details;let a=document.createElement('a');a.href=e.url;a.textContent='Event details ↗';card.append(label,title,detail,a);target.append(card)}}}})();</script>'''
@@ -472,8 +486,48 @@ css+='''
 '''
 css+='''.start-here{background:#eaf2f6;border-left:5px solid #17618b;padding:2rem;margin:2rem 0 3rem;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2rem}.start-here h2{font-family:Georgia,serif;font-size:2rem;margin:.4rem 0}.start-here p{max-width:720px;margin:.4rem 0;color:#344d61}.event-updates{padding:3rem 0;border-top:1px solid var(--line)}.update-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.update-list article{background:#fff;border:1px solid var(--line);padding:1.4rem}.update-list h3{font-family:Georgia,serif;font-size:1.35rem;margin:.5rem 0}.update-list p{color:var(--muted)}.update-list a{color:#14527e;font-weight:700}.update-status{display:inline-block;font-size:.875rem;font-weight:700;color:#24563d}.update-status.pending{color:#79520d}.rsvp-qr{display:block;max-width:100%;height:auto;background:#fff;padding:8px;margin:1rem 0}.home-events .upcoming-card+.upcoming-card{margin-top:1rem}.featured-event{display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:center;background:#0c3052;color:white;padding:2.4rem;margin:3rem 0;border-left:5px solid #e8be6c}.featured-event[hidden]{display:none}.featured-event h2{font:2.4rem Georgia,serif;margin:.5rem 0}.featured-event p{margin:.5rem 0;max-width:640px;color:#dbeaf5}.agenda-subitem{padding:1rem 0;border-top:1px solid var(--line);scroll-margin-top:2rem}.agenda-subitem:first-of-type{margin-top:.7rem}.agenda-subitem h3{margin:0 0 .4rem}.agenda-subitem p{margin:0 0 .45rem}.agenda-subitem a{display:inline-block;margin-right:1rem}.agenda-items{min-width:0}@media(max-width:700px){.start-here,.featured-event{grid-template-columns:1fr;padding:1.4rem}.update-list{grid-template-columns:1fr}}'''
 css+='''.chapter-action>p{max-width:700px;color:var(--muted)}.chapter-reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.4rem}.chapter-reel{display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;padding:1.5rem;border:1px solid var(--line);background:#eef4f7;text-decoration:none;color:#0c3052;min-height:150px}.chapter-reel strong{font:1.3rem Georgia,serif}.chapter-reel:hover,.chapter-reel:focus-visible{border-color:#14527e;text-decoration:underline}@media(max-width:700px){.chapter-reels{grid-template-columns:1fr}.chapter-reel{min-height:120px}}'''
+def spring_calendar():
+    sections=[]
+    for month in range(1,5):
+        name=calendar.month_name[month]
+        events={int(day[-2:]):(day,title,details) for day,title,details in SPRING_MEETINGS if int(day[5:7])==month}
+        grid=f'<section class="month-section" aria-labelledby="spring-month-{month}"><div class="month-head"><h2 id="spring-month-{month}">{name} 2027</h2></div><div class="cal-grid" aria-label="{name} 2027 calendar">'
+        grid+=''.join(f'<div class="cal-weekday">{w}</div>' for w in 'Mon Tue Wed Thu Fri Sat Sun'.split())
+        for week in calendar.monthcalendar(2027,month):
+            for day in week:
+                if not day:
+                    grid+='<div class="cal-day empty" aria-hidden="true"></div>'
+                    continue
+                event=events.get(day)
+                grid+=f'<div class="cal-day{ " has-event" if event else ""}"><span class="cal-date">{day}</span>'
+                if event:
+                    label='Spring break · No meeting proposed' if event[0]=='2027-03-22' else event[1]+' · 6–8 PM'
+                    grid+=f'<a class="cal-event chapter" href="#event-{event[0]}">{escape(label)}</a>'
+                grid+='</div>'
+        grid+='</div><div class="calendar-agenda">'
+        for day,(iso,title,details) in events.items():
+            is_break=iso=='2027-03-22'
+            time_label='No meeting proposed' if is_break else '6–8 PM Eastern Time'
+            grid+=f'<article class="agenda-item chapter" id="event-{iso}"><div class="agenda-date"><span>{name[:3]}</span><b>{day}</b></div><div><span class="eyebrow">Monday · {time_label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p>'
+            if not is_break:
+                start=datetime(2027,month,day,18,tzinfo=ZoneInfo('America/New_York'))
+                end=start.replace(hour=20)
+                fmt=lambda d:d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+                url='https://calendar.google.com/calendar/render?'+urlencode({'action':'TEMPLATE','text':'UNA-USA Akron · '+title,'dates':fmt(start)+'/'+fmt(end),'ctz':'America/New_York','details':details+' Meeting location will be announced. https://una-usa-akron.github.io/calendar/'})
+                grid+=f'<a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">Add to Google Calendar ↗</a>'
+            grid+='</div></article>'
+        sections.append(grid+'</div></section>')
+    return ''.join(sections)
+
+fall_calendar=P['/calendar/']['body'].split('<main class="wrap calendar-page">',1)[1].rsplit('</main>',1)[0]
+P['/calendar/']['description']='Spring 2027 UNA-USA meetings: every other Monday, 6–8 PM Eastern Time, January 25 through April 19. No meeting proposed March 22 during spring break.'
+P['/calendar/']['body']=hero('Spring 2027','Chapter Calendar','UNA-USA meetings · Every other Monday, 6–8 PM.')+'<main class="wrap calendar-page"><section class="meeting-card"><span class="eyebrow">Spring 2027 / UNA-USA meetings</span><h2>Every other Monday, 6–8 PM</h2><p>January 25 through April 19 · All times Eastern. Meeting location will be announced.</p><p><strong>March 22: Spring break — no meeting proposed.</strong> The original two-week rotation continues, with the next meeting on April 5.</p></section>'+spring_calendar()+'<details><summary>Past calendar · Fall 2026</summary>'+fall_calendar+'</details></main>'
+old='General meetings run 6–7 PM; the October dates are October 5 and 19. Model UN and research meet Wednesdays in Bierce 154. The events team meets September 30, October 14, and October 28, 4:45–5:45 PM, also in Bierce 154. See the calendar for details.'
+P['/faq/']['body']=P['/faq/']['body'].replace(old,'Spring 2027 UNA-USA meetings are every other Monday, 6–8 PM Eastern Time: January 25, February 8 and 22, March 8, and April 5 and 19. No meeting is proposed for March 22 during spring break. See the calendar for agendas and location updates.')
+
 from revamp import enhance
 nav,css,extra_js=enhance(P,nav,css,home_events,INTEREST_FORM)
+P['/']['body']=P['/']['body'].replace('Meet us in Bierce 154.','Join us this spring.')
 (out/'styles.css').write_text(css)
 (out/'site.js').write_text('document.querySelector(".menu-toggle")?.addEventListener("click",e=>{const n=document.querySelector(".nav");const open=n.classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",String(open))});')
 (out/'site.js').write_text((out/'site.js').read_text()+extra_js)
@@ -493,3 +547,4 @@ origin='https://una-usa-akron.github.io'
 urls=''.join(f'<url><loc>{escape(origin+path)}</loc></url>' for path in P)
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls+'</urlset>')
 print(f'Built {len(P)} pages')
+
