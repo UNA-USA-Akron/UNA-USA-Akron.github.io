@@ -48,17 +48,25 @@ for day,title,kind,start,end,label in NOVEMBER_MEETINGS:
 
 # Spring 2027 chapter schedule supplied by chapter leadership.
 SPRING_MEETINGS=[
-    ('2027-01-25','Spring launch','Recruit delegates and identify two March trip leaders.'),
+    ('2027-01-25','Spring launch','Run short introductions at advocacy, research and delegation tables. Each student picks one activity and meets the officer who will follow up. Recruit delegates and identify two March trip leaders.'),
     ('2027-02-08','International affairs discussion','Ask BuckMUN delegates to demonstrate one negotiation technique. Check travel approvals and rosters.'),
     ('2027-02-22','Congressional letter writing and advocacy practice','Draft a constituent letter, check its evidence in pairs and let each writer decide whether to send it.'),
-    ('2027-03-08','International Women’s Day discussion','International Women’s Day discussion and brief delegation reports.'),
+    ('2027-03-08','International Women’s Day discussion','Celebrate International Women’s Day during the regular meeting. Discuss barriers to women’s participation in diplomacy and identify one change the chapter can make. Include brief delegation reports.'),
     ('2027-03-22','Spring break','No meeting proposed. Keep the original two-week rotation.'),
     ('2027-04-05','Research presentation practice','Research presentation practice.'),
     ('2027-04-19','Officer elections and leadership transition','Hear candidate statements, vote and assign outgoing officers to hand over files and outstanding requests.'),
 ]
-for day,title,details in SPRING_MEETINGS:
+SPRING_UN_EVENTS=[
+    ('2027-02-15','International Affairs and Diplomacy Forum','Invite practitioners to explain how they would negotiate humanitarian access. Give student tables the same case, ask them to propose terms and invite the panel to critique their choices.'),
+    ('2027-03-29','Global Health Policy Forum','Open with a student evidence brief on barriers to care. Invite health and policy specialists to assess two solutions, then ask the audience to question their costs and trade-offs. Publish a one-page summary of recommendations.'),
+    ('2027-04-26','Spring recognition','Spring recognition runs from 6–8 PM.'),
+]
+SPRING_TIME_PENDING={'2027-02-15','2027-03-29'}
+SPRING_CALENDAR=sorted(SPRING_MEETINGS+SPRING_UN_EVENTS)
+for day,title,details in SPRING_CALENDAR:
     if day!='2027-03-22':
-        add_home_event(day,'18:00','20:00','UNA-USA · '+title,'6–8 PM Eastern Time',f'/calendar/#event-{day}')
+        pending=day in SPRING_TIME_PENDING
+        add_home_event(day,'00:00' if pending else '18:00','23:59' if pending else '20:00','UNA-USA · '+title,'Time to be announced' if pending else '6–8 PM Eastern Time',f'/calendar/#event-{day}')
 
 def home_events():
     events=json.dumps(sorted(HOME_EVENTS,key=lambda e:e['start']))
@@ -490,7 +498,7 @@ def spring_calendar():
     sections=[]
     for month in range(1,5):
         name=calendar.month_name[month]
-        events={int(day[-2:]):(day,title,details) for day,title,details in SPRING_MEETINGS if int(day[5:7])==month}
+        events={int(day[-2:]):(day,title,details) for day,title,details in SPRING_CALENDAR if int(day[5:7])==month}
         grid=f'<section class="month-section" aria-labelledby="spring-month-{month}"><div class="month-head"><h2 id="spring-month-{month}">{name} 2027</h2></div><div class="cal-grid" aria-label="{name} 2027 calendar">'
         grid+=''.join(f'<div class="cal-weekday">{w}</div>' for w in 'Mon Tue Wed Thu Fri Sat Sun'.split())
         for week in calendar.monthcalendar(2027,month):
@@ -501,15 +509,15 @@ def spring_calendar():
                 event=events.get(day)
                 grid+=f'<div class="cal-day{ " has-event" if event else ""}"><span class="cal-date">{day}</span>'
                 if event:
-                    label='Spring break · No meeting proposed' if event[0]=='2027-03-22' else event[1]+' · 6–8 PM'
+                    label='Spring break · No meeting proposed' if event[0]=='2027-03-22' else event[1]+(' · Time TBA' if event[0] in SPRING_TIME_PENDING else ' · 6–8 PM')
                     grid+=f'<a class="cal-event chapter" href="#event-{event[0]}">{escape(label)}</a>'
                 grid+='</div>'
         grid+='</div><div class="calendar-agenda">'
         for day,(iso,title,details) in events.items():
             is_break=iso=='2027-03-22'
-            time_label='No meeting proposed' if is_break else '6–8 PM Eastern Time'
+            time_label='No meeting proposed' if is_break else 'Time to be announced' if iso in SPRING_TIME_PENDING else '6–8 PM Eastern Time'
             grid+=f'<article class="agenda-item chapter" id="event-{iso}"><div class="agenda-date"><span>{name[:3]}</span><b>{day}</b></div><div><span class="eyebrow">Monday · {time_label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p>'
-            if not is_break:
+            if not is_break and iso not in SPRING_TIME_PENDING:
                 start=datetime(2027,month,day,18,tzinfo=ZoneInfo('America/New_York'))
                 end=start.replace(hour=20)
                 fmt=lambda d:d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -520,14 +528,66 @@ def spring_calendar():
     return ''.join(sections)
 
 fall_calendar=P['/calendar/']['body'].split('<main class="wrap calendar-page">',1)[1].rsplit('</main>',1)[0]
-P['/calendar/']['description']='Spring 2027 UNA-USA meetings: every other Monday, 6–8 PM Eastern Time, January 25 through April 19. No meeting proposed March 22 during spring break.'
-P['/calendar/']['body']=hero('Spring 2027','Chapter Calendar','UNA-USA meetings · Every other Monday, 6–8 PM.')+'<main class="wrap calendar-page"><section class="meeting-card"><span class="eyebrow">Spring 2027 / UNA-USA meetings</span><h2>Every other Monday, 6–8 PM</h2><p>January 25 through April 19 · All times Eastern. Meeting location will be announced.</p><p><strong>March 22: Spring break — no meeting proposed.</strong> The original two-week rotation continues, with the next meeting on April 5.</p></section>'+spring_calendar()+'<details><summary>Past calendar · Fall 2026</summary>'+fall_calendar+'</details></main>'
+P['/calendar/']['description']='Spring 2027 UNA-USA meetings: every other Monday, 6–8 PM Eastern Time, January 25 through April 19. Additional forums February 15 and March 29; recognition April 26, 6–8 PM. No meeting proposed March 22 during spring break.'
+P['/calendar/']['body']=hero('Spring 2027','Chapter Calendar','Spring meetings, UN events and chapter programs.')+'<main class="wrap calendar-page"><section class="meeting-card"><span class="eyebrow">Spring 2027 / UNA-USA meetings</span><h2>Every other Monday, 6–8 PM</h2><p>Regular meetings: January 25 through April 19. Additional forums and April 26 recognition are listed below. All times Eastern. Locations will be announced.</p><p><strong>March 22: Spring break — no meeting proposed.</strong> The original two-week rotation continues, with the next meeting on April 5.</p></section>'+spring_calendar()+'<details><summary>Past calendar · Fall 2026</summary>'+fall_calendar+'</details></main>'
 old='General meetings run 6–7 PM; the October dates are October 5 and 19. Model UN and research meet Wednesdays in Bierce 154. The events team meets September 30, October 14, and October 28, 4:45–5:45 PM, also in Bierce 154. See the calendar for details.'
 P['/faq/']['body']=P['/faq/']['body'].replace(old,'Spring 2027 UNA-USA meetings are every other Monday, 6–8 PM Eastern Time: January 25, February 8 and 22, March 8, and April 5 and 19. No meeting is proposed for March 22 during spring break. See the calendar for agendas and location updates.')
 
 from revamp import enhance
 nav,css,extra_js=enhance(P,nav,css,home_events,INTEREST_FORM)
 P['/']['body']=P['/']['body'].replace('Meet us in Bierce 154.','Join us this spring.')
+# Spring programs and research routes supplied by chapter leadership.
+def research_tabs(current):
+    items=[('/research/','Research overview'),('/research/publication-opportunities/','Research Publication Opportunities'),('/research/campus-support/','Campus Support')]
+    return '<nav class="research-tabs wrap" aria-label="Research sections">'+''.join(f'<a href="{url}"'+(' aria-current="page"' if url==current else '')+f'>{label}</a>' for url,label in items)+'</nav>'
+
+def opportunity_card(deadline,title,description,url,label):
+    return f'<article class="opportunity-card"><span class="eyebrow">{escape(deadline)}</span><h3>{escape(title)}</h3><p>{escape(description)}</p><a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} ↗</a></article>'
+
+conference_opportunities=[
+    ('Jan 10, 2027','William & Mary Undergraduate Philosophy Conference','For students with an existing argument about ethics, law or political obligation. Send roughly 2,000–3,000 words plus a 150–250-word abstract. Conference on April 3.','https://philevents.org/event/show/156813','Call for papers'),
+    ('Jan 15, 2027','University of Puget Sound','Submit an anonymous Word paper of 2,000–4,000 words including references and an abstract of up to 250 words. March 19–20 in Tacoma.','https://www.pugetsound.edu/academics/philosophy/experiential-learning-philosophy/puget-sound-undergraduate-philosophy','Conference instructions'),
+    ('Jan 22, 2027','Midwest Slavic Conference','April 2–4 · Columbus, Ohio. For Eastern Europe, Eurasia or Slavic studies. Combine a one-paragraph abstract and CV in a single PDF. Students can request mentoring.','https://slaviccenter.osu.edu/about/conferences/midwest-slavic','Ohio State call'),
+    ('Feb 1, 2027','Youngstown State LAHSS-Con','April 14–15 · Youngstown, Ohio. Humanities and social science papers, posters, panels or work in progress. Draft up to 250 words independently. YSU prohibits AI assistance on the application. Check 2027 fees before travel.','https://ysu.edu/lahss-con','YSU guidelines'),
+    ('Feb 1, 2027','Undergraduate Research Conference on the EU','April 8–9 · Claremont, California. European integration and transatlantic relations. Selected papers may appear in proceedings. Accepted participants receive two hotel nights and conference meals, with no registration fee. Travel is extra.','https://www.scrippscollege.edu/eucenter/student-resources/urceu','Scripps College application'),
+    ('Feb 28, 2027','UMass Boston Undergraduate Philosophy Conference','For May 1, submit a 2,000–3,000-word anonymous paper in PDF or Word. Include the abstract, title, name, school and travel award request in the email. Limited travel support is available. Aim for Feb 24.','https://philevents.org/event/show/157405','Submission details'),
+    ('Mar 5, 2027','The Examined Life','April 2 · Saint Francis University, Loretto, PA. Free. Liberal arts group projects and panels welcome. Submit 250–500 words with advisor details. Final essays due March 26.','https://examinedlifeconference.wordpress.com/','Call for proposals'),
+    ('Mar 7, 2027','Virtual Undergraduate Research Conference','April 9 · Free online, all disciplines. Submit a 50–75 word abstract and activity description. Posters can cover ongoing research and require public posting on Bluesky or Twitter. Use only material cleared for public release. Submit by March 3 internally to avoid travel weekend.','https://ciwr.net/vurc/','Proposal form'),
+]
+rolling_opportunities=[
+    ('Rolling','Sigma Iota Rho Journal of International Relations','Convert one finding into a 500–1,200-word online analysis. Explain the policy question, assess one competing account and support the conclusion with sources.','https://www.sirjournal.org/submissions','Journal instructions'),
+    ('Rolling','Dartmouth’s World Outlook','Undergraduates and recent graduates can submit original international relations research. Revise a seminar paper, verify citations and prepare a Chicago-style bibliography.','https://sites.dartmouth.edu/worldoutlook/submissions/','Submission guidelines'),
+    ('Rolling','Stanford Journal of International Affairs','Prepare a Word manuscript up to 6,500 words or an 800–1,500-word online opinion piece. Use the shorter format to defend one specific policy recommendation.','https://stanford-jia.com/submissions/','Editorial requirements'),
+]
+yale_steps=[('Jan 25','Choose the question, identify authors and find a faculty reader.'),('Feb 5','Complete the evidence outline and check citations.'),('Feb 12','Circulate the full draft for human review.'),('Feb 17','Resolve feedback and check originality and author requirements.'),('Feb 19','Submit through Yale’s form and save the confirmation.')]
+yale_feature='''<section class="publication-feature" id="yale"><span class="eyebrow">Research · Featured publication opportunity</span><h2>The Yale Review of International Studies</h2><p class="large">Akron undergraduates in any discipline can submit work with an international focus. Choose one route based on the maturity of the project.</p><div class="opportunity-grid"><article class="opportunity-card"><span class="eyebrow">Spring print issue · Feb 19, 2027</span><h3>Research paper</h3><p>Submit 2,000–8,000 words. A team studying health inequality could compare two countries’ approaches to financing care and test competing explanations for the differences.</p><p><strong>Chapter draft due Feb 12</strong></p></article><article class="opportunity-card"><span class="eyebrow">Online · Rolling submissions</span><h3>Current affairs analysis</h3><p>Write 500–2,500 words on a current international issue or review a relevant book or film. A student could examine how a recent international agreement changes one country’s options.</p><p><strong>Suggested chapter review Mar 8</strong></p></article></div><section class="publication-checklist" aria-labelledby="yale-schedule"><h3 id="yale-schedule">Spring print schedule</h3><p id="yale-progress" aria-live="polite">0 of 5 complete</p><p class="checklist-note">Your planning checklist · Progress is saved in this browser.</p>'''+''.join(f'<label><input type="checkbox" data-yale-step="{i}"><span><strong>{day}</strong> · {text}</span></label>' for i,(day,text) in enumerate(yale_steps))+'''</section><p><a href="https://yris.yira.org/submission-guidelines/" target="_blank" rel="noopener noreferrer">Yale guidelines, external guide and submission forms ↗</a></p></section>'''
+
+publication_path='/research/publication-opportunities/'
+P[publication_path]={'title':'Research Publication Opportunities | UNA-USA Akron','description':'Spring 2027 publication and presentation opportunities, Yale submission planning, conference deadlines and rolling journals.','body':hero('Research & Publishing Committee · Spring 2027','Research Publication Opportunities','Develop a project, choose an outlet and prepare for review.')+research_tabs(publication_path)+'<main class="wrap modern-main">'+yale_feature+'''<section class="section" id="presentations"><span class="eyebrow">Research & Publishing Committee · Spring 2027</span><h2>Presentations and publication</h2><p class="large">Check January deadlines immediately. Dated calls below follow submission deadlines. Choose a spring outlet by January 25 for later submissions. Prioritize Youngstown for in-person feedback and the free virtual conference for teams with little travel funding. Select a student lead for each submission. Attendance and funding are pending.</p><div class="opportunity-grid">'''+''.join(opportunity_card(*item) for item in conference_opportunities)+'''</div><div class="section">'''+opportunity_card('January opening · Deadline to be announced','Butler Undergraduate Research Conference','April 9 · Indianapolis. Interdisciplinary presentations. Check for the 2027 deadline in January. Same day as the virtual conference.','https://www.butler.edu/academics/undergraduate-research-conference/','Butler updates')+'''</div></section><section class="section" id="rolling-journals"><h2>Rolling journals</h2><div class="opportunity-grid">'''+''.join(opportunity_card(*item) for item in rolling_opportunities)+'''</div></section><section class="meeting-card"><span class="eyebrow">Prepare your project</span><h2>Campus support</h2><p>Explore research funding and eligibility through the Williams Honors College.</p><a href="/research/campus-support/">View campus support ↗</a></section></main>'''}
+support_path='/research/campus-support/'
+P[support_path]={'title':'Campus Support | UNA-USA Akron','description':'Williams Honors College research grant eligibility and application resources for Akron undergraduate researchers.','body':hero('Research / Funding','Campus Support','Find support for your undergraduate research project.')+research_tabs(support_path)+'<main class="wrap modern-main">'+opportunity_card('Campus support','Williams Honors College','Students in good standing on track to graduate as Williams Honors Scholars with an approved IdeaExchange project proposal can explore a research grant. Prepare an itemized project budget and check remaining funding with the college.','https://www.uakron.edu/honors/curriculum/honors-projects/honors-projects-research-grant','Eligibility and application')+'<p class="section"><a href="/research/publication-opportunities/">Explore research publication opportunities ↗</a></p></main>'}
+research_body=P['/research/']['body']
+research_body=research_body.replace('</header>','</header>'+research_tabs('/research/'),1)
+research_body=research_body.replace('</main>','<section class="section"><span class="eyebrow">Research & Publishing Committee · Spring 2027</span><h2>Research Publication Opportunities</h2><p>Explore conference calls, rolling journals and the chapter’s spring publication schedule.</p><div class="inline-actions"><a class="button navy" href="/research/publication-opportunities/">View publication opportunities ↗</a><a href="/research/campus-support/">Campus support ↗</a></div></section>'+yale_feature+'</main>',1)
+P['/research/']['body']=research_body
+
+un_event_dates={'2027-01-25','2027-02-15','2027-03-08','2027-03-29','2027-04-26'}
+un_cards=[]
+for iso,title,details in SPRING_CALENDAR:
+    if iso not in un_event_dates: continue
+    when=date.fromisoformat(iso)
+    label=when.strftime('%b %-d, %Y')+' · '+('Time to be announced' if iso in SPRING_TIME_PENDING else '6–8 PM Eastern')
+    un_cards.append(f'<article class="opportunity-card" id="un-event-{iso}"><span class="eyebrow">{label}</span><h3>{escape(title)}</h3><p>{escape(details)}</p><a href="/calendar/#event-{iso}">View on the calendar ↗</a></article>')
+un_section='<section class="section" id="spring-un-events"><span class="eyebrow">Spring 2027</span><h2>UN events</h2><p>Forums, chapter discussions and recognition. Event locations will be announced.</p><div class="opportunity-grid">'+''.join(un_cards)+'</div></section>'
+P['/events/']['body']=P['/events/']['body'].replace('<main class="wrap modern-main">','<main class="wrap modern-main">'+un_section,1)
+P['/events/']['description']='Spring 2027 UN events: spring launch, diplomacy and global health forums, International Women’s Day and April 26 recognition.'
+css+='''
+.research-tabs{display:flex;flex-wrap:wrap;gap:.7rem;padding-top:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--line)}.research-tabs a{padding:.75rem 1rem;border:1px solid var(--line);border-radius:4px;text-decoration:none;color:#123e66;font-weight:700}.research-tabs a[aria-current="page"]{background:#123e66;color:#fff}.research-tabs a:hover,.research-tabs a:focus-visible{outline:2px solid #b9892b;outline-offset:2px}.opportunity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;margin:1.5rem 0}.opportunity-card{padding:1.6rem;border:1px solid var(--line);border-top:3px solid #b9892b;background:#fff;scroll-margin-top:2rem}.opportunity-card h3{font:1.6rem Georgia,serif;line-height:1.2;margin:.7rem 0}.opportunity-card p{color:#344d61;line-height:1.7}.opportunity-card a,.publication-feature>p>a{font-weight:700;color:#14527e}.publication-feature{margin:3rem 0;padding:2rem;border-left:5px solid #b9892b;background:#eef4f6}.publication-feature h2{font-size:clamp(1.9rem,4vw,3rem);max-width:850px}.publication-checklist{padding:1.4rem;background:white;border:1px solid var(--line)}.publication-checklist h3{font:1.6rem Georgia,serif}.publication-checklist label{display:flex;gap:.85rem;align-items:flex-start;padding:.9rem 0;border-top:1px solid var(--line);cursor:pointer}.publication-checklist input{flex:none;width:1.2rem;height:1.2rem;margin-top:.2rem;accent-color:#123e66}.publication-checklist input:checked+span{color:#52616e;text-decoration:line-through}.checklist-note{font-size:.9rem;color:#52616e}#yale-progress{font-weight:750}@media(max-width:700px){.opportunity-grid{grid-template-columns:1fr}.publication-feature{padding:1.2rem}.research-tabs a{width:100%}.opportunity-card{padding:1.2rem}}
+'''
+extra_js+='''
+(()=>{const inputs=[...document.querySelectorAll('[data-yale-step]')];if(!inputs.length)return;const key='una-yale-spring-2027';let saved=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))saved=data;}catch{}inputs.forEach(input=>input.checked=saved.includes(input.dataset.yaleStep));const update=()=>{document.getElementById('yale-progress').textContent=inputs.filter(i=>i.checked).length+' of '+inputs.length+' complete';};inputs.forEach(input=>input.addEventListener('change',()=>{update();try{localStorage.setItem(key,JSON.stringify(inputs.filter(i=>i.checked).map(i=>i.dataset.yaleStep)));}catch{}}));update();})();
+'''
+
 (out/'styles.css').write_text(css)
 (out/'site.js').write_text('document.querySelector(".menu-toggle")?.addEventListener("click",e=>{const n=document.querySelector(".nav");const open=n.classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",String(open))});')
 (out/'site.js').write_text((out/'site.js').read_text()+extra_js)
@@ -540,7 +600,7 @@ for source,target in [('chapter-logo.png','chapter-logo.png'),('model-un-logo.pn
 for path,data in P.items():
   current=path
   links=''.join(f'<a href="{u}"'+(' aria-current="page"' if u==current else '')+f'>{t}</a>' for t,u in nav)
-  html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c253f"><meta name="description" content="{escape(data['description'],quote=True)}"><title>{escape(data['title'])}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261030s"></head><body><a class="sr-only" href="#main">Skip to content</a><div class="site-header"><div class="wrap nav-wrap"><a class="brand" href="/"><img src="/assets/chapter-logo.png?v=20260925b" alt="" width="52" height="52"><span>UNA / AKRON<small>UNITED NATIONS ASSOCIATION</small></span></a><button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false">Menu</button><nav class="nav" id="site-nav" aria-label="Main navigation">{links}</nav></div></div><div id="main">{data['body']}</div>{footer}<script defer src="/site.js?v=20261030s"></script></body></html>'''
+  html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c253f"><meta name="description" content="{escape(data['description'],quote=True)}"><title>{escape(data['title'])}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261226spring"></head><body><a class="sr-only" href="#main">Skip to content</a><div class="site-header"><div class="wrap nav-wrap"><a class="brand" href="/"><img src="/assets/chapter-logo.png?v=20260925b" alt="" width="52" height="52"><span>UNA / AKRON<small>UNITED NATIONS ASSOCIATION</small></span></a><button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false">Menu</button><nav class="nav" id="site-nav" aria-label="Main navigation">{links}</nav></div></div><div id="main">{data['body']}</div>{footer}<script defer src="/site.js?v=20261226spring"></script></body></html>'''
   folder=out/path.lstrip('/');folder.mkdir(parents=True,exist_ok=True);(folder/'index.html').write_text(html)
 origin='https://una-usa-akron.github.io'
 (out/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
